@@ -28,12 +28,12 @@ const READS = [
       'Save it, press the <b>up arrow</b> in the terminal to bring back your last command, and run it again.',
       'Type <b>cd ..</b> and run it once more. Read the error, then use <b>cd class-1</b> to get back.',
       'Now break it on purpose. How many <b>different</b> kinds of error can you cause? Aim for three, and read the last line of each.'] },
-    slips: [
-      ['No such file or directory', 'The terminal is in a different folder, or the name is misspelled. Type ls and look for your file.'],
-      ['{{Python was not found|command not found: python}}', '{{Python isn\'t installed, or the terminal can\'t find it. Try py in place of python.|On a Mac the command is python3, with the 3.}}'],
-      ['It still does the old thing', 'You forgot to save. Press {{Ctrl|Cmd}} + S.'],
-      ['It never stops', 'Click in the terminal and press Ctrl + C.{{| It is Ctrl on a Mac too, not Cmd.}}'],
-      ['A long red error', 'Read the last line first. It says what went wrong. The line number is just above it.']],
+    asks: [
+      { code: 'cd ..\n{{python|python3}} hello.py', q: 'hello.py is inside the class-1 folder, and we just went out of it. Would this still run?', yes: false, why: 'You get "No such file or directory". The terminal only looks in the folder it is in. Go back with cd class-1, then type ls to check that your file is there.' },
+      { code: '{{py|python}} hello.py', q: '{{On Windows, we type py in place of python. Would this work?|On a Mac, we leave out the 3. Would this work?}}', yes: () => !isMac(), why: '{{py is a small helper that comes with Python on Windows. If the terminal says "Python was not found", try py.|Most Macs answer "command not found: python". The command is python3, with the 3.}}' },
+      { code: '{{python|python3}} hello.py', q: 'We change Hello to Hi in the file, but we forget to save. Then we run it. Would it say Hi?', yes: false, why: 'It still says Hello. Python reads the saved file, not what is on your screen. Press {{Ctrl|Cmd}} + S, then run it again.' },
+      { code: 'while True:\n    print("Hi")', q: 'This program never ends. Would pressing Ctrl + C in the terminal stop it?', yes: true, why: 'Click in the terminal first, then press Ctrl + C.{{| It is Ctrl on a Mac too, not Cmd.}}' },
+      { code: 'Traceback (most recent call last):\n  File "hello.py", line 2, in <module>\n    print("Hello,", nme)\nNameError: name \'nme\' is not defined', q: 'We get this long error. Is the first line the best one to read first?', yes: false, why: 'Read the last line first. It says what went wrong: there is no variable called nme. The line number is just above it.' }],
     note: 'In VS Code you can also press the ▷ button at the top right. It types this same command for you. One thing works only on this website: <code>from stage import paint</code>, which you will use for drawing.' },
 
   { id: 'read-values', part: 'values', title: 'Variables, values and types',
@@ -122,6 +122,7 @@ for (const p of PARTS) { const own = READS.filter(r => r.part === p.id), i = STE
 // ---------- Drawing a theory page ----------
 const HELLO = 'name = input("What is your name? ")\nprint("Hello,", name)\n';
 const isMac = () => (S.os || (/Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'win')) === 'mac';
+const forOS = h => h.replace(/\{\{(.*?)\|(.*?)\}\}/g, (_, w, m) => isMac() ? m : w); // {{Windows words|Mac words}}
 const TOUR = {
   files: ['Explorer', 'The files in the folder you opened. Click one to open it. The icon with a plus sign makes a new file: give it a name that ends in .py.'],
   ext: ['Extensions', 'Where you search for add-ons. Install the one called Python, by Microsoft.'],
@@ -133,7 +134,7 @@ const TOUR = {
 const hl = c => { const m = []; let r = ''; CodeMirror.runMode?.(c, 'python', (t, k) => { r += k ? `<span class="cm-${k.split(' ')[0]}">${esc(t)}</span>` : esc(t); }); return r || esc(c); };
 function readPage(s) {
   const i = STEPS.indexOf(s), nxt = STEPS[i + 1];
-  $('read').innerHTML = `<article><span class="kind">Learn</span><h1>${s.title}</h1><p class="lead">${esc(s.intro)}</p>${s.tool ? `<div class="row os" role="group" aria-label="Your computer"><button data-os="win" aria-pressed="${!isMac()}">Windows</button><button data-os="mac" aria-pressed="${isMac()}">Mac</button></div>` : ''}
+  $('read').innerHTML = forOS(`<article><span class="kind">Learn</span><h1>${s.title}</h1><p class="lead">${esc(s.intro)}</p>${s.tool ? `<div class="row os" role="group" aria-label="Your computer"><button data-os="win" aria-pressed="${!isMac()}">Windows</button><button data-os="mac" aria-pressed="${isMac()}">Mac</button></div>` : ''}
     ${s.puzzle ? puzzleBox(s) : ''}
     ${s.terms ? s.puzzle ? `<h2>Can you explain these words?</h2><p>Say it in your own words first. Then open the card and compare.</p><dl>${s.terms.map(([a, b]) => `<div><details data-card="${s.id}~${s.terms.findIndex(t => t[0] === a)}" ${S.cards?.[s.id + '~' + s.terms.findIndex(t => t[0] === a)] ? 'open' : ''}><summary>${esc(a)}</summary><p>${esc(b)}</p></details></div>`).join('')}</dl><button id="openAll" style="margin-top:10px">Open all cards</button>`
       : `<h2>Words you need</h2><dl>${s.terms.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : ''}
@@ -142,10 +143,9 @@ function readPage(s) {
     ${s.example ? `<h2>A small real example</h2><div class="ex"><pre class="cm-s-shop">${hl(s.example.code)}</pre><div><p><b>What do you think it prints?</b></p><button class="go" id="exRun">Run it</button><pre class="out" id="exOut" hidden></pre><p id="exSay" hidden>${esc(s.example.say)}</p></div></div>` : ''}
     ${s.tool ? `<h2>${s.toolTitle}</h2><p>${s.toolText}</p>${codeWindow(s.tool)}` : ''}
     ${s.steps ? `<h2>${s.steps.title}</h2><ol class="todo">${s.steps.list.map(x => `<li>${x}</li>`).join('')}</ol>` : ''}
-    ${s.slips ? `<h2>When something goes wrong</h2><ul class="pairs slips">${s.slips.map(([a, b]) => `<li><code>${esc(a)}</code><span>${esc(b)}</span></li>`).join('')}</ul>` : ''}
     ${s.asks ? askBox(s) : ''}
     ${s.note ? `<p class="hint">${s.note}</p>` : ''}
-    <div class="pager"><button id="prev">Back</button><span>${i + 1} of ${STEPS.length}</span><button id="next" class="go">${nxt.read ? 'Next' : 'Now see it run'}</button></div></article>`.replace(/\{\{(.*?)\|(.*?)\}\}/g, (_, w, m) => isMac() ? m : w);
+    <div class="pager"><button id="prev">Back</button><span>${i + 1} of ${STEPS.length}</span><button id="next" class="go">${nxt.read ? 'Next' : 'Now see it run'}</button></div></article>`);
   $('read').querySelectorAll('details').forEach(d => d.ontoggle = () => { const c = S.cards ||= {}, k = d.dataset.card; if (!!c[k] === d.open) return; if (d.open) c[k] = 1; else delete c[k]; save(); });
   if (s.asks) { $('asks').onclick = e => { const b = e.target.closest('[data-yes]'); if (!b || b.disabled) return; (S.asks ||= {})[b.closest('li').dataset.ask] = b.dataset.yes; save(); showAsks(s); }; showAsks(s); }
   if (s.puzzle) { solvePuzzle(s); $('openAll').onclick = () => $('read').querySelectorAll('details').forEach(d => d.open = true); }
@@ -166,13 +166,13 @@ function readRefresh(keys) {
 }
 // Common slips as yes or no questions. The answer shows once you choose.
 function askBox(s) {
-  return `<h2>Common slips: would it work?</h2><p>Read the code and decide. Say why out loud, then press Yes or No to see the answer.</p><ol class="asks" id="asks">${s.asks.map((x, i) => `<li data-ask="${s.id}~${i}"><pre class="cm-s-shop">${hl(x.code)}</pre><p class="q" id="askQ${i}">${esc(x.q)}</p><div class="opts" role="group" aria-labelledby="askQ${i}"><button data-yes="yes">Yes</button><button data-yes="no">No</button></div><div class="why" aria-live="polite"></div></li>`).join('')}</ol>`;
+  return `<h2>Common slips: would it work?</h2><p>Read the code and decide. Say why out loud, then press Yes or No to see the answer.</p><ol class="asks" id="asks">${s.asks.map((x, i) => `<li data-ask="${s.id}~${i}"><pre class="cm-s-shop">${s.tool ? esc(x.code) : hl(x.code)}</pre><p class="q" id="askQ${i}">${esc(x.q)}</p><div class="opts" role="group" aria-labelledby="askQ${i}"><button data-yes="yes">Yes</button><button data-yes="no">No</button></div><div class="why" aria-live="polite"></div></li>`).join('')}</ol>`;
 }
 function showAsks(s) {
   $('asks').querySelectorAll('li').forEach((li, i) => {
-    const x = s.asks[i], pick = S.asks?.[li.dataset.ask], right = x.yes ? 'yes' : 'no', why = li.querySelector('.why'); if (!pick || why.dataset.pick === pick) return;
+    const x = s.asks[i], pick = S.asks?.[li.dataset.ask], right = (typeof x.yes === 'function' ? x.yes() : x.yes) ? 'yes' : 'no', why = li.querySelector('.why'); if (!pick || why.dataset.pick === pick) return;
     li.querySelectorAll('[data-yes]').forEach(b => { b.disabled = true; b.className = b.dataset.yes === right ? 'right' : b.dataset.yes === pick ? 'wrong' : ''; b.setAttribute('aria-pressed', b.dataset.yes === pick); });
-    why.dataset.pick = pick; why.innerHTML = `<p><b>${pick === right ? 'You got it.' : 'Not quite.'} The answer is ${right}.</b> ${esc(x.why)}</p>`;
+    why.dataset.pick = pick; why.innerHTML = forOS(`<p><b>${pick === right ? 'You got it.' : 'Not quite.'} The answer is ${right}.</b> ${esc(x.why)}</p>`);
   });
 }
 function puzzleBox(s) {

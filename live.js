@@ -7,7 +7,7 @@ window.LIVE = (() => {
   const code = tidy(new URLSearchParams(location.search).get('class')), on = code.length === 6, hosting = on && get('class1-host-' + code) === '1';
   const page = q => location.pathname + q, ID = 'pyclass1-' + code.toLowerCase();
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }, un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  let box, doc, ui, aw, peer, conns = new Set(), bound = null, under = null, state = 'joining', timer = 0, keep = 0, quiet = false, note = '';
+  let box, doc, ui, aw, peer, conns = new Set(), bound = null, under = null, state = 'joining', timer = 0, keep = 0, quiet = false, loaded = false, note = '';
   const key = 'class1-live-' + code;
 
   // ---------- Shared state ----------
@@ -15,7 +15,8 @@ window.LIVE = (() => {
   const flat = () => { const o = {}; for (const g of GROUPS) for (const k in S[g] || {}) o[g + '.' + k] = S[g][k]; for (const k of ONE) if (S[k] != null) o[k] = S[k]; for (const k in hints) o['hints.' + k] = hints[k]; for (const k in results) o['results.' + k] = results[k]; return o; };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), ready = () => on && ui?.get('init');
   function push() {
-    if (!ready() || quiet) return; const now = flat();
+    if (!ready() || quiet || !loaded) return; // before this page has read the class's work, saving would erase it
+    const now = flat();
     doc.transact(() => { for (const k in now) if (!same(ui.get(k), now[k])) ui.set(k, now[k]); for (const k of [...ui.keys()]) if (/\./.test(k) && !(k in now)) ui.delete(k); });
   }
   function pull() { // replace what this browser holds with what the class holds
@@ -76,13 +77,27 @@ window.LIVE = (() => {
 
   // ---------- Starting, joining, leaving ----------
   const solo = () => { const o = JSON.parse(JSON.stringify(S)); return o; };
-  function begin() { const c = [...crypto.getRandomValues(new Uint8Array(6))].map(n => AZ[n % AZ.length]).join(''); put('class1-host-' + c, '1'); put('class1-live-' + c + '-s', JSON.stringify(solo())); location.href = page('?class=' + c) + location.hash; }
-  const enter = c => { put('class1-live-' + c + '-s', JSON.stringify({ name: S.name, size: S.size })); location.href = page('?class=' + c); };
+  const LAST = 'class1-last', put1 = (k, v) => { put(k, v); return get(k) === v; };
+  const keepName = c => { let o = {}; try { o = JSON.parse(get('class1-live-' + c + '-s') || '{}'); } catch {} put('class1-live-' + c + '-s', JSON.stringify({ ...o, name: S.name || o.name || '', size: S.size })); };
+  // The only way into the lessons: carry on with the class this browser was in, or make a new one. False means "already in a class".
+  function open(step) {
+    if (on) return false;
+    let c = tidy(get(LAST));
+    if (c.length === 6) keepName(c);
+    else {
+      c = [...crypto.getRandomValues(new Uint8Array(6))].map(n => AZ[n % AZ.length]).join('');
+      if (!put1('class1-live-' + c + '-s', JSON.stringify(solo())) || !put1('class1-host-' + c, '1')) return false; // storage is blocked: work alone on this page
+      put(KEY, JSON.stringify({ name: S.name, size: S.size, os: S.os })); // earlier work moved into this class, so the next one starts clean
+    }
+    location.replace(page('?class=' + c) + '#' + step); return true;
+  }
+  function leave() { put(LAST, ''); put('class1-left', code); location.href = page(''); }
+  const enter = c => { keepName(c); location.href = page('?class=' + c); };
   const store = () => save();
   function who() { if (aw) aw.setLocalStateField('user', { name: S.name || (hosting ? 'Teacher' : 'Student'), color: hosting ? '#ff8a70' : '#8fe3ff' }); }
   function draw() {
     if (!box) return; if (document.activeElement?.id === 'room') return;
-    if (!on) { box.innerHTML = `<button id="lvStart">Start a shared class</button><form id="lvJoin"><label for="room">or join with a code or link</label><input id="room" autocomplete="off"><button>Join</button></form><span id="lvNote"></span>`; return; }
+    if (!on) { const left = tidy(get('class1-left')); if (tidy(get(LAST)).length === 6) document.querySelector('#hello .go').textContent = 'Continue class 1'; box.innerHTML = `<form id="lvJoin"><label for="room">Joining someone? Type their class code or link</label><input id="room" autocomplete="off"><button>Join</button></form><span id="lvNote">${left ? `You left class ${left}. Type that code to go back.` : ''}</span>`; return; }
     const names = [...aw.getStates()].filter(([k]) => k !== doc.clientID).map(([, v]) => v.user?.name).filter(Boolean).map(n => esc(String(n).slice(0, 30)));
     const say = state === 'on' ? `Together with ${names.join(', ') || '…'}. You share this page and its code.` : state === 'alone' ? 'Send the link. The other person joins as soon as they open it.' : state === 'busy' ? 'This class is open in another window here. Close one of them.' : note || 'Connecting…';
     box.innerHTML = `<span>Class <b class="code">${code}</b></span><span class="grow ${state === 'on' ? 'good' : ''}">${say}</span><button id="lvLink">Copy class link</button><button id="lvLeave">Leave</button>`;
@@ -94,15 +109,18 @@ window.LIVE = (() => {
   function start() {
     box = document.createElement('div'); box.className = 'live-bar'; document.querySelector('.top').after(box);
     box.addEventListener('submit', e => { e.preventDefault(); const c = tidy($('room').value.replace(/^.*class=/i, '')); if (c.length === 6) enter(c); else $('lvNote').textContent = 'The code has 6 letters and numbers.'; });
-    box.addEventListener('click', e => { const id = e.target.closest('button')?.id; if (id === 'lvStart') begin(); else if (id === 'lvLink') copy(location.origin + page('?class=' + code), e.target); else if (id === 'lvLeave') location.href = page(''); });
+    box.addEventListener('click', e => { const id = e.target.closest('button')?.id; if (id === 'lvLink') copy(location.origin + page('?class=' + code), e.target); else if (id === 'lvLeave') leave(); });
     if (!on) return draw();
+    put(LAST, code); put('class1-left', '');
+    const want = location.hash.slice(1), saved = ui.get('step'); if (hosting && ready() && want && want !== STEPS[0].id || hosting && ready() && want && !saved) ui.set('step', want);
     if (hosting && !ready()) doc.transact(() => { for (const s of STEPS) if (s.code != null) doc.getText('code:' + s.id).insert(0, S.codes[s.id] ?? s.code); ui.set('init', 1); ui.set('step', location.hash.slice(1)); const f = flat(); for (const k in f) ui.set(k, f[k]); });
     else if (ready()) { quiet = true; pull(); quiet = false; if (location.hash.slice(1) !== ui.get('step') && ui.get('step') != null) history.replaceState(null, '', '#' + ui.get('step')); }
+    loaded = true;
     doc.on('update', (u, from) => { send({ y: u }, from); clearTimeout(keep); keep = setTimeout(() => put(key, b64(Y.encodeStateAsUpdate(doc))), 400); });
     ui.observe((e, tx) => { if (!tx.local) remote([...e.keysChanged]); });
     aw.on('update', ({ added, updated, removed }, from) => { send({ aw: encodeAwarenessUpdate(aw, [...added, ...updated, ...removed]) }, from); if (added.length || removed.length || updated.length) draw(); });
     addEventListener('pagehide', () => { put(key, b64(Y.encodeStateAsUpdate(doc))); peer?.destroy(); });
     who(); connect(); draw();
   }
-  return { on, boot, start, moved, push, act, bind, who: () => { who(); draw(); } };
+  return { on, boot, start, open, moved, push, act, bind, who: () => { who(); draw(); } };
 })();

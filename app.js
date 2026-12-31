@@ -53,6 +53,7 @@ let routed = null;
 function go(id) { if (location.hash.slice(1) !== id) location.hash = id; route(); }
 function route() {
   const h = routed = location.hash.slice(1), step = STEPS.find(s => s.id === h);
+  if (step && window.LIVE?.open(h)) return; // lessons always open inside a class
   view = TEACHER && h.startsWith('script') ? 'script' : step ? step.read ? 'read' : 'bench' : 'cover';
   $('cover').hidden = view !== 'cover'; $('bench').hidden = view !== 'bench'; $('read').hidden = view !== 'read'; if (view !== 'read') $('read').innerHTML = ''; else $('lesson').innerHTML = ''; if (TEACHER) $('script').hidden = view !== 'script';
   halt();
