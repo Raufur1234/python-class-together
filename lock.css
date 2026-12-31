@@ -1,0 +1,9 @@
+.locked body>*:not(.gate,noscript){display:none!important}
+.locked body{background:var(--yolk)}
+.gate{margin:auto;padding:24px 16px;width:min(420px,100%);color:var(--yolkink)}
+.gate h1{font-size:44px;margin-bottom:24px}
+.gate label{font-weight:700;display:block;margin-bottom:6px}
+.gate div{display:flex;gap:8px}
+.gate input{flex:1;height:52px;border:2px solid var(--yolkink);background:#fff;color:#1d1a08;border-radius:8px;padding:0 14px}
+.gate .go{min-height:52px;background:var(--yolkink);color:var(--yolk);padding:0 24px}
+.gate p{min-height:24px;margin:10px 0 0;font-weight:600}

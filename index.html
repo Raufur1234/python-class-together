@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Python class 1</title>
+<html lang="en" class="locked"><head><meta charset="utf-8"><title>Python class 1</title>
 <meta name="claude:search" content="An interactive first Python class. You write Python in the page, run it, and step through it line by line while memory, decisions and a paintable wall of squares show what each line does. Theory pages with definitions and general code patterns, a guided tour of VS Code with a practice terminal, guesses, practice problems with checks, and a path of later classes that are still locked. Yellow and dark teal, like a visual Python tutor or code playground.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@700;800&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="lib/codemirror.css"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lib/codemirror.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lock.css">
 </head><body>
+<form class="gate" id="gate" hidden><h1>Python class</h1><label for="pass">Password</label><div><input id="pass" type="password" autocomplete="current-password" autocapitalize="none" required><button class="go">Open</button></div><p id="gateMsg" role="alert"></p></form>
+<noscript>This class needs JavaScript.</noscript>
 <header class="top"><button class="home" id="homeBtn">Class 1</button><nav id="parts" aria-label="Parts of the class"></nav><span class="score" id="score"></span><button id="smaller" aria-label="Smaller code">A−</button><button id="bigger" aria-label="Bigger code">A+</button><!--T--></header>
 <div class="cover" id="cover">
  <section class="hero">
@@ -47,5 +49,6 @@
 <script src="lib/yjs-live.min.js"></script>
 <script src="app.js"></script>
 <script src="live.js"></script>
-<script>{const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data??{});}</script>
+<script src="lock.js"></script>
+<script>{const h=window.claude?.hot;unlock(()=>{h?.ready?h.ready(start):start(h?.data??{});});}</script>
 </body></html>
