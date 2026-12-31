@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Python class 1</title>
+<meta name="claude:search" content="An interactive first Python class. You write Python in the page, run it, and step through it line by line while memory, decisions and a paintable wall of squares show what each line does. Theory pages with definitions and general code patterns, a guided tour of VS Code with a practice terminal, guesses, practice problems with checks, and a path of later classes that are still locked. Yellow and dark teal, like a visual Python tutor or code playground.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/codemirror.css"><link rel="stylesheet" href="style.css">
+</head><body>
+<header class="top"><button class="home" id="homeBtn">Class 1</button><nav id="parts" aria-label="Parts of the class"></nav><span class="score" id="score"></span><button id="smaller" aria-label="Smaller code">A−</button><button id="bigger" aria-label="Bigger code">A+</button><!--T--></header>
+<div class="cover" id="cover">
+ <section class="hero">
+  <div class="say"><h1>See your code think</h1><p>You already know variables, input, if/else and loops. In this class you slow a program down, look inside it, and learn why it does what it does. Then you use the same tools to draw.</p>
+   <form id="hello"><label for="who" style="flex:1 0 100%">What should I call you?</label><input id="who" autocomplete="off" maxlength="30" placeholder="First name"><button class="go">Start class 1</button></form></div>
+  <div class="art"><canvas id="coverWall" role="img" aria-label="A shopping cart drawn on a 12 by 8 grid of squares"></canvas><pre id="coverLine"></pre><p>Click a square to paint it. The code changes with you.</p></div>
+ </section>
+ <section class="path"><h2>The beginner level</h2><p>Fourteen classes. Each one opens when you get there, and each one uses what you built before.</p><ol id="classes"></ol></section>
+ <section class="ml"><div><section><h2>After that: machine learning</h2><p>Programs that find their own rules from examples. You will meet a tiny one at the end of today's class.</p></section><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" fill="currentColor"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Opens after class 14</span></div></section>
+</div>
+<main class="read" id="read" hidden></main>
+<div class="bench" id="bench" hidden>
+ <section class="lesson" id="lesson" aria-label="Lesson"></section>
+ <section class="edit" aria-label="Code editor">
+  <div class="bar"><button class="go" id="run" title="Ctrl + Enter">Run</button><button id="stop" hidden>Stop</button><span class="gap"></span><button id="undo" hidden>Undo reset</button><button id="reset">Reset code</button></div>
+  <div class="ed" id="ed"></div><div class="err" id="err" role="alert" hidden></div>
+ </section>
+ <section class="see" aria-label="What the program is doing">
+  <div class="time"><div class="row"><button id="first" aria-label="Go to the first step">⏮</button><button id="back" aria-label="One step back">◀</button><input type="range" id="scrub" min="0" max="0" value="0" aria-label="Step"><button id="fwd" aria-label="One step forward">▶</button></div>
+   <p class="say-now" id="say"></p>
+   <div class="row"><button id="play">Play</button><select id="speed" aria-label="Speed" style="height:44px;border:0;border-radius:8px;background:var(--bg);padding:0 8px"><option value="1400">Slow</option><option value="700" selected>Normal</option><option value="200">Fast</option></select><span class="gap" style="flex:1"></span><small id="count"></small></div></div>
+  <div class="wall" id="wallBox" hidden><h2>Wall</h2><canvas id="wall" role="img" aria-label="The wall your code paints"></canvas><p id="cell"></p></div>
+  <div id="forkBox" hidden><h2>Decision</h2><ol class="fork" id="fork"></ol></div>
+  <div><h2>Memory</h2><div class="mem" id="mem"></div></div>
+  <div><h2>Output</h2><pre class="out" id="out"></pre></div>
+ </section>
+</div>
+<script src="lib/skulpt.min.js"></script>
+<script src="lib/skulpt-stdlib.js"></script>
+<script src="lib/codemirror.js"></script>
+<script src="lib/cm-python.js"></script>
+<script src="lib/cm-closebrackets.js"></script>
+<script src="lib/cm-matchbrackets.js"></script>
+<script src="lib/cm-runmode.js"></script>
+<script src="engine.js"></script>
+<script src="lesson.js"></script>
+<script src="theory.js"></script>
+<script src="challenges.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/yjs-live.min.js"></script>
+<script src="app.js"></script>
+<script src="live.js"></script>
+<script>{const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data??{});}</script>
+</body></html>
