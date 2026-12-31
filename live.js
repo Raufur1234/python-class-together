@@ -11,7 +11,7 @@ window.LIVE = (() => {
   const key = 'class1-live-' + code;
 
   // ---------- Shared state ----------
-  const GROUPS = ['picks', 'ran', 'quiz', 'puz', 'solved', 'cards', 'ex'], ONE = ['os', 'hello', 'draft'];
+  const GROUPS = ['picks', 'ran', 'quiz', 'puz', 'solved', 'cards', 'ex', 'asks'], ONE = ['os', 'hello', 'draft'];
   const flat = () => { const o = {}; for (const g of GROUPS) for (const k in S[g] || {}) o[g + '.' + k] = S[g][k]; for (const k of ONE) if (S[k] != null) o[k] = S[k]; for (const k in hints) o['hints.' + k] = hints[k]; for (const k in results) o['results.' + k] = results[k]; return o; };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), ready = () => on && ui?.get('init');
   function push() {

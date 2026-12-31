@@ -49,7 +49,10 @@ const READS = [
       { name: 'Store a value', when: 'Use it to remember something.', lines: [['name = value', 'make a variable, or change it']] },
       { name: 'Show something', when: 'Use it to put words on the screen.', lines: [['print(value)', 'one thing'], ['print("text", name)', 'several things, with commas between']] },
       { name: 'Ask the person', when: 'Use it when you don\'t know the value yet.', lines: [['name = input("Question ")', 'the answer is always text'], ['name = int(input("Question "))', 'the answer becomes a whole number']] }],
-    slips: [['5 = price', 'The name goes on the left: price = 5'], ['print(Hello)', 'Without quotes, Python looks for a variable called Hello. Text needs quotes: print("Hello")']] },
+    asks: [
+      { code: '5 = price', q: 'If we write this, would it work?', yes: false, why: 'The name goes on the left and the value on the right: price = 5' },
+      { code: 'price = 5\nprice = price + 1\nprint(price)', q: 'Can we use price to change price? Would this work?', yes: true, why: 'Python works out the right side first: 5 + 1. Then it stores 6 back under the name price.' },
+      { code: 'print(Hello)', q: 'We want to see the word Hello. Would this work?', yes: false, why: 'Without quotes, Python looks for a variable called Hello. Text needs quotes: print("Hello")' }] },
 
   { id: 'read-branching', part: 'branching', title: 'Conditions and branches',
     intro: 'So far, every line runs once, from top to bottom. A branch lets the program choose which lines to run.',
@@ -63,7 +66,10 @@ const READS = [
       { name: 'Do it or skip it', when: 'One thing that only happens sometimes.', lines: [['if condition:', 'ask, and end with a colon'], ['    do_this', 'runs only when it is True']] },
       { name: 'One or the other', when: 'Exactly two paths.', lines: [['if condition:', ''], ['    do_this', 'when True'], ['else:', 'no condition here'], ['    do_that', 'when False']] },
       { name: 'One of many', when: 'Three paths or more.', lines: [['if condition_1:', 'checked first'], ['    path_1', ''], ['elif condition_2:', 'only if the first was False'], ['    path_2', ''], ['else:', 'if nothing was True'], ['    path_3', '']] }],
-    slips: [['if age = 18:', 'One = stores. Two compare: if age == 18:'], ['if age >= 18', 'The colon is missing at the end.']] },
+    asks: [
+      { code: 'age = 18\nif age = 18:\n    print("Just turned 18")', q: 'If we write this, would it work?', yes: false, why: 'One = stores a value. To compare, you need two: if age == 18:' },
+      { code: 'age = 20\nif age >= 18\n    print("Come in")', q: 'What about this one? Would it work?', yes: false, why: 'The colon is missing at the end of the if line: if age >= 18:' },
+      { code: 'age = 20\nif age >= 18:\n    print("Come in")', q: 'There is no else here. Would it still work?', yes: true, why: 'An if can stand alone. When the condition is False, Python just skips the block.' }] },
 
   { id: 'read-loops', part: 'loops', title: 'Loops: doing it again',
     intro: 'A loop repeats a block of lines, so you write them once. Python has two kinds. The question is always: do I know how many times?',
@@ -78,7 +84,10 @@ const READS = [
       { name: 'for', when: 'You know how many times.', lines: [['for name in range(count):', 'name gets 0, 1, 2 and so on'], ['    do_this', 'runs once for each number']] },
       { name: 'while', when: 'You don\'t know how many times.', lines: [['while condition:', 'checked before every trip'], ['    do_this', ''], ['    change_something', 'so the condition can become False']] },
       { name: 'A running total', when: 'You need to add things up.', lines: [['total = 0', 'before the loop'], ['for name in range(count):', ''], ['    total = total + name', 'old total plus the new amount']] }],
-    slips: [['total = 0 inside the loop', 'The total goes back to 0 on every trip. Put it above the loop.'], ['Nothing changes in a while loop', 'It runs forever. Something inside must be able to make the condition False.']] },
+    asks: [
+      { code: 'for n in range(3):\n    print("Hi")', q: 'We never use n inside the loop. Would this still work?', yes: true, why: 'It prints Hi three times. The loop needs a name to count with, but you don\'t have to use it.' },
+      { code: 'for n in range(1, 4):\n    total = 0\n    total = total + n\nprint(total)', q: 'We want to add 1 + 2 + 3 and get 6. Would this work?', yes: false, why: 'It prints 3. The total goes back to 0 on every trip, so only the last number is left. Put total = 0 above the loop.' },
+      { code: 'count = 1\nwhile count < 5:\n    print(count)', q: 'Would this loop ever stop by itself?', yes: false, why: 'It prints 1 forever. Nothing inside changes count, so the condition never becomes False. Add count = count + 1 inside the loop.' }] },
 
   { id: 'read-pictures', part: 'pictures', title: 'Drawing with a grid',
     intro: 'A picture on a screen is a grid of small squares, and each square has a color. If you can visit every square and choose its color, you can draw anything.',
@@ -133,10 +142,12 @@ function readPage(s) {
     ${s.example ? `<h2>A small real example</h2><div class="ex"><pre class="cm-s-shop">${hl(s.example.code)}</pre><div><p><b>What do you think it prints?</b></p><button class="go" id="exRun">Run it</button><pre class="out" id="exOut" hidden></pre><p id="exSay" hidden>${esc(s.example.say)}</p></div></div>` : ''}
     ${s.tool ? `<h2>${s.toolTitle}</h2><p>${s.toolText}</p>${codeWindow(s.tool)}` : ''}
     ${s.steps ? `<h2>${s.steps.title}</h2><ol class="todo">${s.steps.list.map(x => `<li>${x}</li>`).join('')}</ol>` : ''}
-    ${s.slips ? `<h2>${s.tool ? 'When something goes wrong' : 'Common slips'}</h2><ul class="pairs slips">${s.slips.map(([a, b]) => `<li><code>${esc(a)}</code><span>${esc(b)}</span></li>`).join('')}</ul>` : ''}
+    ${s.slips ? `<h2>When something goes wrong</h2><ul class="pairs slips">${s.slips.map(([a, b]) => `<li><code>${esc(a)}</code><span>${esc(b)}</span></li>`).join('')}</ul>` : ''}
+    ${s.asks ? askBox(s) : ''}
     ${s.note ? `<p class="hint">${s.note}</p>` : ''}
     <div class="pager"><button id="prev">Back</button><span>${i + 1} of ${STEPS.length}</span><button id="next" class="go">${nxt.read ? 'Next' : 'Now see it run'}</button></div></article>`.replace(/\{\{(.*?)\|(.*?)\}\}/g, (_, w, m) => isMac() ? m : w);
   $('read').querySelectorAll('details').forEach(d => d.ontoggle = () => { const c = S.cards ||= {}, k = d.dataset.card; if (!!c[k] === d.open) return; if (d.open) c[k] = 1; else delete c[k]; save(); });
+  if (s.asks) { $('asks').onclick = e => { const b = e.target.closest('[data-yes]'); if (!b || b.disabled) return; (S.asks ||= {})[b.closest('li').dataset.ask] = b.dataset.yes; save(); showAsks(s); }; showAsks(s); }
   if (s.puzzle) { solvePuzzle(s); $('openAll').onclick = () => $('read').querySelectorAll('details').forEach(d => d.open = true); }
   if (s.example) { $('exRun').onclick = () => { (S.ex ||= {})[s.id] = 1; save(); showExample(s); }; if (S.ex?.[s.id]) showExample(s); }
   if (s.tool === 'live') liveTerminal();
@@ -148,9 +159,21 @@ function readRefresh(keys) {
   const s = cur, has = p => keys.some(k => k === p || k.startsWith(p + '.'));
   if (has('os') || has('init')) { const y = $('read').scrollTop, w = scrollY; halt(); readPage(s); $('read').scrollTop = y; scrollTo(0, w); return; }
   if (has('cards')) $('read').querySelectorAll('details').forEach(d => d.open = !!S.cards?.[d.dataset.card]);
+  if (has('asks') && s.asks) showAsks(s);
   if (has('puz') && s.puzzle) showPuzzle(s);
   if (has('ex') && s.example && S.ex?.[s.id]) showExample(s);
   if (s.tool === 'live') window.termText?.();
+}
+// Common slips as yes or no questions. The answer shows once you choose.
+function askBox(s) {
+  return `<h2>Common slips: would it work?</h2><p>Read the code and decide. Say why out loud, then press Yes or No to see the answer.</p><ol class="asks" id="asks">${s.asks.map((x, i) => `<li data-ask="${s.id}~${i}"><pre class="cm-s-shop">${hl(x.code)}</pre><p class="q" id="askQ${i}">${esc(x.q)}</p><div class="opts" role="group" aria-labelledby="askQ${i}"><button data-yes="yes">Yes</button><button data-yes="no">No</button></div><div class="why" aria-live="polite"></div></li>`).join('')}</ol>`;
+}
+function showAsks(s) {
+  $('asks').querySelectorAll('li').forEach((li, i) => {
+    const x = s.asks[i], pick = S.asks?.[li.dataset.ask], right = x.yes ? 'yes' : 'no', why = li.querySelector('.why'); if (!pick || why.dataset.pick === pick) return;
+    li.querySelectorAll('[data-yes]').forEach(b => { b.disabled = true; b.className = b.dataset.yes === right ? 'right' : b.dataset.yes === pick ? 'wrong' : ''; b.setAttribute('aria-pressed', b.dataset.yes === pick); });
+    why.dataset.pick = pick; why.innerHTML = `<p><b>${pick === right ? 'You got it.' : 'Not quite.'} The answer is ${right}.</b> ${esc(x.why)}</p>`;
+  });
 }
 function puzzleBox(s) {
   const z = s.puzzle;
